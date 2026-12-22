@@ -1076,7 +1076,9 @@
       0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
       40% { transform: translateY(-5px); opacity: 1; }
     }
-  </style></head>
+  </style>
+<style id="anik-public-hide-owner">#anik-fab-toggle,#sney-owner-inbox-btn,#sney-boss-inbox-fab,#sney-boss-inbox-panel,a[href*="/boss"],a[href*=":8765/boss"],[id*="boss-inbox" i],[id*="bossInbox"],[id*="owner-inbox" i],[id*="anik-studio" i],[id*="anikStudio"]{display:none!important;visibility:hidden!important;pointer-events:none!important;}</style>
+</head>
 <body class="bg-obsidian text-gray-100 font-sans antialiased selection:bg-neoncyan selection:text-black overflow-x-hidden relative" style="overflow: auto; background-color: rgb(0, 0, 0);">
 
     <!-- Film Grain Overlay -->
@@ -1673,317 +1675,10 @@
 
 
     <!-- LOCAL-ONLY MULTI-BAR GLASS LIVE STUDIO PRO (Hidden on public websites) -->
-    <button id="anik-fab-toggle" class="anik-ignore">Open Studio</button><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;">
+    <input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;"><input type="file" accept="image/*" style="display: none;">
 
 
-<script id="anik-bg-fx-patch-v13">
-(function () {
-  if (window.__anikBgFxPatchLoaded) return;
-  window.__anikBgFxPatchLoaded = true;
 
-  const style = document.createElement('style');
-  style.id = 'anik-bg-fx-patch-style';
-  style.textContent = `
-    .anik-modal-backdrop{position:fixed;inset:0;z-index:100005;background:rgba(3,5,10,0.78);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;color:#f8fafc}
-    .anik-modal-backdrop.open{display:flex}
-    .anik-modal-card{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:linear-gradient(145deg,rgba(16,20,34,0.96),rgba(8,10,18,0.98));border:1px solid rgba(0,242,254,0.45);box-shadow:0 24px 70px rgba(0,0,0,0.75),0 0 40px rgba(0,242,254,0.18);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px}
-    .anik-field{display:flex;flex-direction:column;gap:5px}
-    .anik-field label{font-size:11px;font-weight:700;letter-spacing:0.06em;color:#94a3b8;text-transform:uppercase}
-    .anik-input,.anik-select{width:100%;background:rgba(0,0,0,0.48);color:#f8fafc;border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:9px 12px;font-size:13px;outline:none}
-    .anik-select option{background:#0b0f1c;color:#fff}
-    .anik-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#cbd5e1}
-  `;
-  document.head.appendChild(style);
-
-  const topBar = document.getElementById('anik-studio-top');
-  if (topBar && !document.getElementById('anikOpenBgModal')) {
-    const exportBtn = document.getElementById('anikExportClean');
-    const bgBtn = document.createElement('button');
-    bgBtn.className = 'anik-btn accent anik-ignore';
-    bgBtn.id = 'anikOpenBgModal';
-    bgBtn.type = 'button';
-    bgBtn.textContent = 'BG Photo';
-
-    const fxBtn = document.createElement('button');
-    fxBtn.className = 'anik-btn accent anik-ignore';
-    fxBtn.id = 'anikOpenFxModal';
-    fxBtn.type = 'button';
-    fxBtn.textContent = 'Btn Effects';
-
-    if (exportBtn) {
-      topBar.insertBefore(bgBtn, exportBtn);
-      topBar.insertBefore(fxBtn, exportBtn);
-    } else {
-      topBar.append(bgBtn, fxBtn);
-    }
-  }
-
-  const selControls = document.getElementById('anikSelControls');
-  if (selControls && !document.getElementById('anikElBgPhoto')) {
-    const linkBtn = document.getElementById('anikElLink');
-    const elBgBtn = document.createElement('button');
-    elBgBtn.className = 'anik-btn accent anik-ignore';
-    elBgBtn.id = 'anikElBgPhoto';
-    elBgBtn.type = 'button';
-    elBgBtn.textContent = 'BG Photo';
-    if (linkBtn && linkBtn.parentElement) {
-      linkBtn.parentElement.appendChild(elBgBtn);
-    }
-  }
-
-  let bgModal = document.getElementById('anik-bg-modal');
-  if (!bgModal) {
-    bgModal = document.createElement('div');
-    bgModal.id = 'anik-bg-modal';
-    bgModal.className = 'anik-modal-backdrop';
-    bgModal.innerHTML = `
-      <div class="anik-modal-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <div>
-            <div class="anik-title" style="margin:0;">Background Photo Settings</div>
-            <div id="anikBgTargetLabel" style="font-size:13px;color:#cbd5e1;margin-top:2px;">Target: Selected Bar / Section</div>
-          </div>
-          <button class="anik-btn anik-ignore" id="anikBgClose" type="button" style="padding:5px 10px;">&#10005;</button>
-        </div>
-        <div class="anik-field">
-          <label>কোথায় ব্যাকগ্রাউন্ড ছবি দেবে?</label>
-          <select class="anik-select" id="anikBgScope">
-            <option value="selected">Selected Element / Bar</option>
-            <option value="hero">Hero Section</option>
-            <option value="work">My Edited Work (#work)</option>
-            <option value="process">Workflow / Process (#process)</option>
-            <option value="reviews">Reviews (#reviews)</option>
-            <option value="social">Social Strip (#social-strip)</option>
-            <option value="contact">Contact Section (#contact)</option>
-            <option value="body">Full Page Background (body)</option>
-          </select>
-        </div>
-        <div class="anik-field">
-          <label style="display:flex;align-items:center;gap:8px;color:#fff;cursor:pointer;text-transform:none;font-size:12px;">
-            <input type="checkbox" id="anikBgEnable"><span>এই জায়গায় ব্যাকগ্রাউন্ড ছবি চালু রাখো</span>
-          </label>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
-            <input class="anik-input" type="text" id="anikBgUrl" placeholder="ছবির URL বা Upload Photo" style="flex:1;min-width:170px;">
-            <input type="file" id="anikBgFile" accept="image/*" style="display:none;">
-            <button class="anik-btn accent anik-ignore" id="anikBgUp" type="button">Upload Photo</button>
-            <button class="anik-btn danger anik-ignore" id="anikBgClr" type="button">Remove</button>
-          </div>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div class="anik-field"><label>Fit / Size</label><select class="anik-select" id="anikBgSize"><option value="cover">Cover</option><option value="contain">Contain</option><option value="auto">Auto</option></select></div>
-          <div class="anik-field"><label>Position</label><select class="anik-select" id="anikBgPos"><option value="center center">Center</option><option value="center top">Top</option><option value="center bottom">Bottom</option><option value="left center">Left</option><option value="right center">Right</option></select></div>
-        </div>
-        <div class="anik-row"><span>Repeat</span><select class="anik-select" id="anikBgRepeat" style="width:160px;"><option value="no-repeat">No Repeat</option><option value="repeat">Repeat</option></select></div>
-        <div class="anik-row"><span>Opacity: <b id="anikBgOpVal" style="color:#00f2fe;">100%</b></span><input type="range" id="anikBgOp" min="5" max="100" value="100" style="width:160px;accent-color:#00f2fe;"></div>
-        <div class="anik-row"><span>Blur: <b id="anikBgBlVal" style="color:#00f2fe;">0px</b></span><input type="range" id="anikBgBl" min="0" max="20" value="0" style="width:160px;accent-color:#00f2fe;"></div>
-        <div class="anik-row"><span>Overlay Darkness: <b id="anikBgOvVal" style="color:#00f2fe;">0%</b></span><input type="range" id="anikBgOv" min="0" max="90" value="0" style="width:160px;accent-color:#00f2fe;"></div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);">
-          <button class="anik-btn primary anik-ignore" id="anikBgDone" type="button" style="padding:8px 16px;">Apply &amp; Close</button>
-        </div>
-      </div>`;
-    document.body.appendChild(bgModal);
-  }
-
-  let fxModal = document.getElementById('anik-fx-modal');
-  if (!fxModal) {
-    fxModal = document.createElement('div');
-    fxModal.id = 'anik-fx-modal';
-    fxModal.className = 'anik-modal-backdrop';
-    fxModal.innerHTML = `
-      <div class="anik-modal-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <div>
-            <div class="anik-title" style="margin:0;">Button Effects Settings</div>
-            <div style="font-size:13px;color:#cbd5e1;margin-top:2px;">কোন বাটনে কালার, গ্লো, ফ্ল্যাশ ও হোভার ইফেক্ট দেবে তা ঠিক করো।</div>
-          </div>
-          <button class="anik-btn anik-ignore" id="anikFxClose" type="button" style="padding:5px 10px;">&#10005;</button>
-        </div>
-        <div class="anik-field"><label>Target Button</label><select class="anik-select" id="anikFxTargetPick"></select></div>
-        <label style="display:flex;align-items:center;gap:8px;color:#fff;cursor:pointer;font-size:12px;"><input type="checkbox" id="anikFxEnable"><span>কাস্টম Dual-Color / Hover Shift / Glow চালু রাখো</span></label>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
-          <div class="anik-field"><label>Color 1</label><input class="anik-input" type="color" id="anikFxCol1" value="#ff2a85" style="height:38px;padding:4px;"></div>
-          <div class="anik-field"><label>Color 2</label><input class="anik-input" type="color" id="anikFxCol2" value="#00f2fe" style="height:38px;padding:4px;"></div>
-          <div class="anik-field"><label>Text Color</label><input class="anik-input" type="color" id="anikFxTxt" value="#ffffff" style="height:38px;padding:4px;"></div>
-        </div>
-        <div class="anik-row"><span>Glow Size: <b id="anikFxGlowVal" style="color:#00f2fe;">18px</b></span><input type="range" id="anikFxGlow" min="0" max="42" value="18" style="width:160px;accent-color:#00f2fe;"></div>
-        <label style="display:flex;align-items:center;gap:8px;color:#cbd5e1;cursor:pointer;font-size:12px;"><input type="checkbox" id="anikFxFlash" checked><span>Hover Flash / Shine ইফেক্ট</span></label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);">
-          <button class="anik-btn accent anik-ignore" id="anikFxApplySelected" type="button" style="flex:1;">Apply to Selected Button</button>
-          <button class="anik-btn anik-ignore" id="anikFxApplyAllMain" type="button">Apply to All Main</button>
-          <button class="anik-btn danger anik-ignore" id="anikFxResetOne" type="button">Reset This</button>
-        </div>
-      </div>`;
-    document.body.appendChild(fxModal);
-  }
-
-  const isStudio = (el) => !el || el.closest('.anik-bar') || el.closest('.anik-modal-backdrop') || el.id === 'anik-fab-toggle' || el.id === 'anik-studio-toast';
-  const picker = document.getElementById('anikBgFile') || (() => { const i = document.createElement('input'); i.type='file'; i.accept='image/*'; i.style.display='none'; document.body.appendChild(i); return i; })();
-
-  function resolveBgTarget(scope) {
-    const sel = document.querySelector('.anik-selected');
-    if (scope === 'selected' && sel && !isStudio(sel)) return sel;
-    if (scope === 'hero') return document.querySelector('main section:first-of-type');
-    if (scope === 'work') return document.getElementById('work');
-    if (scope === 'process') return document.getElementById('process');
-    if (scope === 'reviews') return document.getElementById('reviews');
-    if (scope === 'social') return document.getElementById('social-strip')?.closest('section') || document.getElementById('social-strip');
-    if (scope === 'contact') return document.getElementById('contact');
-    if (scope === 'body') return document.body;
-    return (sel && !isStudio(sel)) ? sel : document.querySelector('main section:first-of-type');
-  }
-
-  function applyBg(el) {
-    if (!el || isStudio(el)) return;
-    const on = el.dataset.anikBgOn === '1';
-    const url = (el.dataset.anikBgUrl || '').trim();
-    const size = el.dataset.anikBgSize || 'cover';
-    const pos = el.dataset.anikBgPos || 'center center';
-    const rep = el.dataset.anikBgRepeat || 'no-repeat';
-    const op = (parseInt(el.dataset.anikBgOp || '100', 10) / 100).toFixed(2);
-    const bl = parseInt(el.dataset.anikBgBl || '0', 10);
-    const ov = parseInt(el.dataset.anikBgOv || '0', 10) / 100;
-    if (on && url) {
-      const ovLayer = ov > 0 ? `linear-gradient(rgba(5,5,8,${ov.toFixed(2)}), rgba(5,5,8,${ov.toFixed(2)})), ` : '';
-      el.style.backgroundImage = `${ovLayer}url("${url}")`;
-      el.style.backgroundSize = size;
-      el.style.backgroundPosition = pos;
-      el.style.backgroundRepeat = rep;
-      el.style.opacity = op;
-      el.style.filter = bl > 0 ? `blur(${bl}px)` : '';
-    } else {
-      el.style.backgroundImage = '';
-      el.style.filter = '';
-    }
-  }
-
-  function syncBg(scope) {
-    const sc = document.getElementById('anikBgScope');
-    if (scope) sc.value = scope;
-    const t = resolveBgTarget(sc.value);
-    document.getElementById('anikBgTargetLabel').textContent = 'Target: ' + (t ? (t.id ? '#' + t.id : t.tagName.toLowerCase()) : 'None');
-    if (!t) return;
-    document.getElementById('anikBgEnable').checked = t.dataset.anikBgOn === '1';
-    document.getElementById('anikBgUrl').value = t.dataset.anikBgUrl || '';
-    document.getElementById('anikBgSize').value = t.dataset.anikBgSize || 'cover';
-    document.getElementById('anikBgPos').value = t.dataset.anikBgPos || 'center center';
-    document.getElementById('anikBgRepeat').value = t.dataset.anikBgRepeat || 'no-repeat';
-    const op = parseInt(t.dataset.anikBgOp || '100', 10);
-    const bl = parseInt(t.dataset.anikBgBl || '0', 10);
-    const ov = parseInt(t.dataset.anikBgOv || '0', 10);
-    document.getElementById('anikBgOp').value = String(op); document.getElementById('anikBgOpVal').textContent = op + '%';
-    document.getElementById('anikBgBl').value = String(bl); document.getElementById('anikBgBlVal').textContent = bl + 'px';
-    document.getElementById('anikBgOv').value = String(ov); document.getElementById('anikBgOvVal').textContent = ov + '%';
-  }
-
-  function saveBg() {
-    const t = resolveBgTarget(document.getElementById('anikBgScope').value);
-    if (!t) return;
-    t.dataset.anikBgOn = document.getElementById('anikBgEnable').checked ? '1' : '';
-    t.dataset.anikBgUrl = document.getElementById('anikBgUrl').value.trim();
-    t.dataset.anikBgSize = document.getElementById('anikBgSize').value;
-    t.dataset.anikBgPos = document.getElementById('anikBgPos').value;
-    t.dataset.anikBgRepeat = document.getElementById('anikBgRepeat').value;
-    t.dataset.anikBgOp = document.getElementById('anikBgOp').value;
-    t.dataset.anikBgBl = document.getElementById('anikBgBl').value;
-    t.dataset.anikBgOv = document.getElementById('anikBgOv').value;
-    applyBg(t);
-  }
-
-  picker.onchange = (e) => {
-    const f = e.target.files && e.target.files[0];
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = () => {
-      const im = new Image();
-      im.onload = () => {
-        const s = Math.min(1, 1440 / Math.max(im.width, im.height));
-        const cv = document.createElement('canvas');
-        cv.width = Math.max(1, Math.round(im.width * s));
-        cv.height = Math.max(1, Math.round(im.height * s));
-        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-        document.getElementById('anikBgUrl').value = cv.toDataURL('image/jpeg', 0.82);
-        document.getElementById('anikBgEnable').checked = true;
-        saveBg();
-      };
-      im.src = r.result;
-    };
-    r.readAsDataURL(f);
-    e.target.value = '';
-  };
-
-  document.getElementById('anikOpenBgModal').onclick = () => { syncBg(document.querySelector('.anik-selected') ? 'selected' : 'hero'); bgModal.classList.add('open'); };
-  const elBg = document.getElementById('anikElBgPhoto');
-  if (elBg) elBg.onclick = () => { syncBg('selected'); bgModal.classList.add('open'); };
-  document.getElementById('anikBgClose').onclick = () => bgModal.classList.remove('open');
-  document.getElementById('anikBgDone').onclick = () => { saveBg(); bgModal.classList.remove('open'); };
-  bgModal.addEventListener('click', (e) => { if (e.target === bgModal) { saveBg(); bgModal.classList.remove('open'); } });
-  document.getElementById('anikBgUp').onclick = () => picker.click();
-  document.getElementById('anikBgClr').onclick = () => { document.getElementById('anikBgUrl').value = ''; document.getElementById('anikBgEnable').checked = false; saveBg(); };
-  ['anikBgScope','anikBgEnable','anikBgUrl','anikBgSize','anikBgPos','anikBgRepeat'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) { el.addEventListener('change', id === 'anikBgScope' ? () => syncBg() : saveBg); el.addEventListener('input', id === 'anikBgScope' ? () => syncBg() : saveBg); }
-  });
-  document.getElementById('anikBgOp').oninput = (e) => { document.getElementById('anikBgOpVal').textContent = e.target.value + '%'; saveBg(); };
-  document.getElementById('anikBgBl').oninput = (e) => { document.getElementById('anikBgBlVal').textContent = e.target.value + 'px'; saveBg(); };
-  document.getElementById('anikBgOv').oninput = (e) => { document.getElementById('anikBgOvVal').textContent = e.target.value + '%'; saveBg(); };
-
-  function btns() {
-    const list = [document.getElementById('hero-showreel-btn'), ...document.querySelectorAll('header a, main section:first-of-type a, #social-strip a, #submit-btn, #work .filter-btn')].filter(el => el && !isStudio(el));
-    return Array.from(new Set(list));
-  }
-  function applyFx(b, cfg) {
-    if (!b) return;
-    if (!cfg || !cfg.enabled) {
-      b.removeAttribute('data-anik-btn-custom'); b.classList.remove('anik-flash-on');
-      ['--anik-c1','--anik-c2','--anik-txt','--anik-glow'].forEach(k => b.style.removeProperty(k));
-      return;
-    }
-    b.setAttribute('data-anik-btn-custom', '1');
-    b.style.setProperty('--anik-c1', cfg.c1); b.style.setProperty('--anik-c2', cfg.c2);
-    b.style.setProperty('--anik-txt', cfg.txt); b.style.setProperty('--anik-glow', String(cfg.glow));
-    b.classList.toggle('anik-flash-on', !!cfg.flash);
-  }
-  function syncFx() {
-    const pick = document.getElementById('anikFxTargetPick');
-    const list = btns();
-    pick.innerHTML = '';
-    list.forEach((b, i) => {
-      const o = document.createElement('option');
-      o.value = String(i);
-      o.textContent = (b.textContent || b.id || ('Button ' + (i+1))).trim().slice(0, 36);
-      pick.appendChild(o);
-    });
-    const b = list[0];
-    if (!b) return;
-    const on = b.getAttribute('data-anik-btn-custom') === '1';
-    document.getElementById('anikFxEnable').checked = on;
-    document.getElementById('anikFxCol1').value = b.style.getPropertyValue('--anik-c1') || '#ff2a85';
-    document.getElementById('anikFxCol2').value = b.style.getPropertyValue('--anik-c2') || '#00f2fe';
-    document.getElementById('anikFxTxt').value = b.style.getPropertyValue('--anik-txt') || '#ffffff';
-    const gv = parseInt(b.style.getPropertyValue('--anik-glow') || '18', 10) || 18;
-    document.getElementById('anikFxGlow').value = String(gv); document.getElementById('anikFxGlowVal').textContent = gv + 'px';
-    document.getElementById('anikFxFlash').checked = on ? b.classList.contains('anik-flash-on') : true;
-  }
-  document.getElementById('anikOpenFxModal').onclick = () => { syncFx(); fxModal.classList.add('open'); };
-  document.getElementById('anikFxClose').onclick = () => fxModal.classList.remove('open');
-  fxModal.addEventListener('click', (e) => { if (e.target === fxModal) fxModal.classList.remove('open'); });
-  document.getElementById('anikFxGlow').oninput = (e) => { document.getElementById('anikFxGlowVal').textContent = e.target.value + 'px'; };
-  document.getElementById('anikFxApplySelected').onclick = () => {
-    const list = btns();
-    const b = list[parseInt(document.getElementById('anikFxTargetPick').value, 10) || 0];
-    applyFx(b, { enabled: document.getElementById('anikFxEnable').checked, c1: document.getElementById('anikFxCol1').value, c2: document.getElementById('anikFxCol2').value, txt: document.getElementById('anikFxTxt').value, glow: parseInt(document.getElementById('anikFxGlow').value, 10) || 18, flash: document.getElementById('anikFxFlash').checked });
-  };
-  document.getElementById('anikFxApplyAllMain').onclick = () => {
-    const cfg = { enabled: true, c1: document.getElementById('anikFxCol1').value, c2: document.getElementById('anikFxCol2').value, txt: document.getElementById('anikFxTxt').value, glow: parseInt(document.getElementById('anikFxGlow').value, 10) || 18, flash: document.getElementById('anikFxFlash').checked };
-    btns().forEach(b => applyFx(b, cfg));
-  };
-  document.getElementById('anikFxResetOne').onclick = () => {
-    const list = btns();
-    const b = list[parseInt(document.getElementById('anikFxTargetPick').value, 10) || 0];
-    applyFx(b, { enabled: false });
-  };
-})();
-</script>
 
       <div id="anik-bg-crop-modal" class="anik-crop-modal">
     <div class="anik-crop-card">
@@ -2728,192 +2423,86 @@
     </form>
   </div>
 
-<script id="anik-owner-boss-gate">
-(function () {
-  if (window.__anikOwnerBossGate) return;
-  window.__anikOwnerBossGate = true;
 
-  const BOSS_INBOX_URL = "#";
-  const STORAGE_KEY = "luc_adiz_owner_inbox_v1";
-  const SECRET_KEY = "SNEY-BOSS-2026"; // চাইলে নিজের মতো বদলে নাও
 
-  const isLocal =
-    location.protocol === "file:" ||
-    location.hostname === "127.0.0.1" ||
-    location.hostname === "localhost";
 
-  const params = new URLSearchParams(location.search);
-  if (isLocal && params.get("owner") === SECRET_KEY) {
-    localStorage.setItem(STORAGE_KEY, "1");
-    history.replaceState(null, "", location.pathname + location.hash);
-  }
 
-  let btn = null;
 
-  function mountOwnerButton() {
-    if (!isLocal || localStorage.getItem(STORAGE_KEY) !== "1" || btn) return;
-    btn = document.createElement("a");
-    btn.id = "sney-owner-inbox-btn";
-    btn.href = BOSS_INBOX_URL;
-    btn.target = "_blank";
-    btn.rel = "noopener noreferrer";
-    btn.textContent = "Boss Inbox";
-    btn.className = "anik-ignore";
-    btn.style.cssText =
-      "position:fixed;bottom:18px;right:18px;z-index:99997;padding:10px 15px;border-radius:999px;" +
-      "border:1px solid rgba(255,8,68,0.65);background:rgba(16,21,36,0.96);color:#fff;" +
-      "font-size:12px;font-weight:800;text-decoration:none;box-shadow:0 8px 28px rgba(0,0,0,0.45);";
-    document.body.appendChild(btn);
-  }
 
-  function unmountOwnerButton() {
-    if (btn) {
-      btn.remove();
-      btn = null;
+
+
+
+<script id="anik-public-guard-script">
+(function(){
+  var mo=null, busy=false;
+  function isOwnerEl(el){
+    if(!el || !el.tagName) return false;
+    var tag=el.tagName;
+    if(tag==='BODY' || tag==='HTML' || tag==='MAIN') return false;
+    var idCls=((el.id||'')+' '+(typeof el.className==='string'?el.className:'')).toLowerCase();
+    if(/anik-fab-toggle|sney-owner-inbox-btn|boss[-_]?inbox|sney[-_]?boss|owner[-_]?inbox|anik[-_]?studio|studio[-_]?(dock|panel|bar|toggle|btn|fab)|anikpos|anikbg|anik-live-publish|anik-owner-boss/.test(idCls)) return true;
+    var href=(el.getAttribute && (el.getAttribute('href')||'')) || '';
+    var oc=(el.getAttribute && (el.getAttribute('onclick')||'')) || '';
+    if(/\/boss(\b|$|\?|#)|:8765\/boss/i.test(href) || /\/boss(\b|$|\?|#)|:8765\/boss|openstudio|hidestudio|togglestudio/i.test(oc)) return true;
+    var clean=(el.textContent||'').replace(/[^\w\s&/]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+    if((tag==='BUTTON' || tag==='A' || (el.getAttribute && el.getAttribute('role')==='button')) && clean.length>0 && clean.length<=45){
+      if(/^boss\s*inbox(\s*\d+)?$/.test(clean)) return true;
+      if(/^(open|hide|show)\s*studio$/.test(clean)) return true;
+      if(/^(export public|save now|bg crop|edit buttons|all buttons|edit text|select & style|move \/ drag|anik studio)$/.test(clean)) return true;
     }
+    if(clean.length>0 && clean.length<1200 && /anik studio|add elements|global glass & neon|auto-save \(browser\)/.test(clean)) return true;
+    return false;
   }
-
-  mountOwnerButton();
-
-  // শুধু তোমার পিসিতে গোপন শর্টকাট: Ctrl + Alt + Shift + B
-  document.addEventListener("keydown", (e) => {
-    if (!isLocal) return;
-    if (e.ctrlKey && e.altKey && e.shiftKey && e.key.toLowerCase() === "b") {
-      e.preventDefault();
-      if (localStorage.getItem(STORAGE_KEY) === "1") {
-        localStorage.removeItem(STORAGE_KEY);
-        unmountOwnerButton();
-        return;
-      }
-      const code = prompt("Owner key:");
-      if (code === SECRET_KEY) {
-        localStorage.setItem(STORAGE_KEY, "1");
-        mountOwnerButton();
-      }
-    }
-  });
-})();
-</script>
-
-<script id="anik-owner-boss-btn-simple">
-(function () {
-  if (window.__anikOwnerBossBtnSimple) return;
-  window.__anikOwnerBossBtnSimple = true;
-
-  const BOSS_INBOX_URL = "#";
-  const OWNER_FLAG = "luc_adiz_owner_flag_v1";
-
-  const isLocal =
-    location.protocol === "file:" ||
-    location.hostname === "127.0.0.1" ||
-    location.hostname === "localhost";
-
-  const params = new URLSearchParams(location.search);
-  if (isLocal && (params.get("owner") === "1" || location.port === "8765")) {
-    localStorage.setItem(OWNER_FLAG, "1");
-  }
-
-  if (!isLocal || localStorage.getItem(OWNER_FLAG) !== "1") return;
-  if (document.getElementById("sney-owner-inbox-btn")) return;
-
-  const btn = document.createElement("a");
-  btn.id = "sney-owner-inbox-btn";
-  btn.href = BOSS_INBOX_URL;
-  btn.target = "_blank";
-  btn.rel = "noopener noreferrer";
-  btn.textContent = "Boss Inbox";
-  btn.className = "anik-ignore";
-  btn.style.cssText =
-    "position:fixed;bottom:18px;right:18px;z-index:99997;padding:10px 15px;border-radius:999px;" +
-    "border:1px solid rgba(255,8,68,0.65);background:rgba(16,21,36,0.96);color:#fff;" +
-    "font-size:12px;font-weight:800;text-decoration:none;box-shadow:0 8px 28px rgba(0,0,0,0.45);";
-
-  document.body.appendChild(btn);
-})();
-</script><a id="sney-owner-inbox-btn" href="#" target="_blank" rel="noopener noreferrer" class="anik-ignore" style="position: fixed; bottom: 18px; right: 18px; z-index: 99997; padding: 10px 15px; border-radius: 999px; border: 1px solid rgba(255, 8, 68, 0.65); background: rgba(16, 21, 36, 0.96); color: rgb(255, 255, 255); font-size: 12px; font-weight: 800; text-decoration: none; box-shadow: rgba(0, 0, 0, 0.45) 0px 8px 28px;">Boss Inbox</a><a id="sney-owner-inbox-btn" href="#" target="_blank" rel="noopener noreferrer" class="anik-ignore" style="position: fixed; bottom: 18px; right: 18px; z-index: 99997; padding: 10px 15px; border-radius: 999px; border: 1px solid rgba(255, 8, 68, 0.65); background: rgba(16, 21, 36, 0.96); color: rgb(255, 255, 255); font-size: 12px; font-weight: 800; text-decoration: none; box-shadow: rgba(0, 0, 0, 0.45) 0px 8px 28px;">Boss Inbox</a><a id="sney-owner-inbox-btn" href="#" target="_blank" rel="noopener noreferrer" class="anik-ignore" style="position: fixed; bottom: 18px; right: 18px; z-index: 99997; padding: 10px 15px; border-radius: 999px; border: 1px solid rgba(255, 8, 68, 0.65); background: rgba(16, 21, 36, 0.96); color: rgb(255, 255, 255); font-size: 12px; font-weight: 800; text-decoration: none; box-shadow: rgba(0, 0, 0, 0.45) 0px 8px 28px;">Boss Inbox</a><a id="sney-owner-inbox-btn" href="#" target="_blank" rel="noopener noreferrer" class="anik-ignore" style="position: fixed; bottom: 18px; right: 18px; z-index: 99997; padding: 10px 15px; border-radius: 999px; border: 1px solid rgba(255, 8, 68, 0.65); background: rgba(16, 21, 36, 0.96); color: rgb(255, 255, 255); font-size: 12px; font-weight: 800; text-decoration: none; box-shadow: rgba(0, 0, 0, 0.45) 0px 8px 28px;">Boss Inbox</a><a id="sney-owner-inbox-btn" href="#" target="_blank" rel="noopener noreferrer" class="anik-ignore" style="position: fixed; bottom: 18px; right: 18px; z-index: 99997; padding: 10px 15px; border-radius: 999px; border: 1px solid rgba(255, 8, 68, 0.65); background: rgba(16, 21, 36, 0.96); color: rgb(255, 255, 255); font-size: 12px; font-weight: 800; text-decoration: none; box-shadow: rgba(0, 0, 0, 0.45) 0px 8px 28px;">Boss Inbox</a>
-<script id="anik-owner-boss-btn-simple-v2">
-(function () {
-  if (window.__anikOwnerBossBtnSimpleV2) return;
-  window.__anikOwnerBossBtnSimpleV2 = true;
-
-  const BOSS_INBOX_URL = "#";
-  const OWNER_FLAG = "luc_adiz_owner_flag_v1";
-
-  const isLocal =
-    location.protocol === "file:" ||
-    location.hostname === "127.0.0.1" ||
-    location.hostname === "localhost";
-
-  if (!isLocal) return;
-
-  const params = new URLSearchParams(location.search);
-  if (params.get("owner") === "1") {
-    localStorage.setItem(OWNER_FLAG, "1");
-  }
-
-  if (localStorage.getItem(OWNER_FLAG) !== "1") return;
-  if (document.getElementById("sney-owner-inbox-btn")) return;
-
-  const btn = document.createElement("a");
-  btn.id = "sney-owner-inbox-btn";
-  btn.href = BOSS_INBOX_URL;
-  btn.target = "_blank";
-  btn.rel = "noopener noreferrer";
-  btn.textContent = "Boss Inbox";
-  btn.className = "anik-ignore";
-  btn.style.cssText =
-    "position:fixed;bottom:18px;right:18px;z-index:2147483647;padding:10px 15px;border-radius:999px;" +
-    "border:1px solid rgba(255,8,68,0.75);background:rgba(16,21,36,0.96);color:#fff;" +
-    "font-size:12px;font-weight:800;text-decoration:none;box-shadow:0 8px 28px rgba(0,0,0,0.55);";
-
-  document.body.appendChild(btn);
-})();
-</script>
-
-
-
-
-<script id="anik-public-guard-script">(function(){
   function cleanAndStack(){
-    var sensBtn=/^(hide studio|show studio|export public|save now|bg crop|edit buttons|all buttons|edit text|select & style|move \/ drag|anik studio)$/i;
-    var sensBox=/ANIK STUDIO|ADD ELEMENTS|GLOBAL GLASS & NEON|Auto-Save \(Browser\)/i;
-    var sensId=/anik[-_]?studio|studio[-_]?(dock|panel|bar|toggle|btn)|anikPos|anikBg|anik-live-publish/i;
-    document.querySelectorAll('button, a, div, aside').forEach(function(el){
-      var idCls=(el.id||'')+' '+(typeof el.className==='string'?el.className:'');
-      var t=(el.textContent||'').trim();
-      if(sensId.test(idCls) || sensBtn.test(t) || (t.length<600 && sensBox.test(t))){ el.remove(); }
-    });
-    var byText={};
-    var cornerBtns=[];
-    document.querySelectorAll('button, a, [role="button"], [id*="fab" i]').forEach(function(el){
-      var cs=getComputedStyle(el);
-      if(cs.position!=='fixed' || cs.display==='none' || cs.visibility==='hidden') return;
-      var r=el.getBoundingClientRect();
-      if(r.width===0 || r.height===0 || r.width>260 || r.height>90) return;
-      if(r.right > window.innerWidth - 240 && r.bottom > window.innerHeight - 280){
-        var key=(el.textContent||'').trim().toLowerCase();
-        if(/netlify/i.test(key)) return;
-        if(key && byText[key]){
-          var idx=cornerBtns.indexOf(byText[key]);
-          if(idx>=0) cornerBtns.splice(idx,1);
-          byText[key].remove();
+    if(busy) return;
+    busy=true;
+    if(mo) mo.disconnect();
+    try{
+      var list=document.querySelectorAll('button, a, div, aside, section, [role="button"]');
+      for(var i=0;i<list.length;i++){ if(list[i].isConnected && isOwnerEl(list[i])) list[i].remove(); }
+      var sneyBtns=Array.prototype.slice.call(document.querySelectorAll('button, [id*="sney-widget-fab"]')).filter(function(el){
+        var t=(el.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
+        return el.id==='sney-widget-fab' || t==='ask sney';
+      });
+      for(var j=0;j<sneyBtns.length-1;j++) sneyBtns[j].remove();
+      var seen={}, cornerBtns=[];
+      document.querySelectorAll('button, a, [role="button"], [id*="fab" i]').forEach(function(el){
+        if(!el.isConnected) return;
+        var cs=getComputedStyle(el);
+        if(cs.position!=='fixed' || cs.display==='none' || cs.visibility==='hidden') return;
+        var r=el.getBoundingClientRect();
+        if(r.width===0 || r.height===0 || r.width>260 || r.height>90) return;
+        if(r.right > window.innerWidth - 260 && r.bottom > window.innerHeight - 280){
+          var key=(el.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
+          if(/netlify/i.test(key + ' ' + (el.id||'') + ' ' + (el.href||''))) return;
+          if(key && seen[key]){
+            var idx=cornerBtns.indexOf(seen[key]);
+            if(idx>=0) cornerBtns.splice(idx,1);
+            seen[key].remove();
+          }
+          if(key) seen[key]=el;
+          cornerBtns.push(el);
         }
-        if(key) byText[key]=el;
-        cornerBtns.push(el);
-      }
-    });
-    var bottomOffset=86;
-    cornerBtns.forEach(function(el){
-      el.style.setProperty('position','fixed','important');
-      el.style.setProperty('right','20px','important');
-      el.style.setProperty('left','auto','important');
-      el.style.setProperty('top','auto','important');
-      el.style.setProperty('bottom',bottomOffset+'px','important');
-      el.style.setProperty('z-index','99990','important');
-      var h=Math.ceil(el.getBoundingClientRect().height)||48;
-      bottomOffset += h + 12;
-    });
+      });
+      var bottomOffset=88;
+      cornerBtns.forEach(function(el){
+        el.style.setProperty('position','fixed','important');
+        el.style.setProperty('right','20px','important');
+        el.style.setProperty('left','auto','important');
+        el.style.setProperty('top','auto','important');
+        el.style.setProperty('bottom',bottomOffset+'px','important');
+        el.style.setProperty('z-index','99995','important');
+        var h=Math.ceil(el.getBoundingClientRect().height)||48;
+        bottomOffset += h + 12;
+      });
+    }finally{
+      if(mo && document.documentElement) mo.observe(document.documentElement,{childList:true,subtree:true});
+      busy=false;
+    }
   }
+  if(document.documentElement){ mo=new MutationObserver(cleanAndStack); mo.observe(document.documentElement,{childList:true,subtree:true}); }
   window.addEventListener('DOMContentLoaded', cleanAndStack);
-  window.addEventListener('load', function(){ cleanAndStack(); setTimeout(cleanAndStack, 600); setTimeout(cleanAndStack, 1800); });
-})();</script></body></html>
+  window.addEventListener('load', function(){ cleanAndStack(); setTimeout(cleanAndStack,400); setTimeout(cleanAndStack,1500); setTimeout(cleanAndStack,3000); });
+})();
+</script>
+</body></html>
