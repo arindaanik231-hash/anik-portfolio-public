@@ -7,6 +7,132 @@
 
   var isLocal = ["127.0.0.1", "localhost"].indexOf(location.hostname) >= 0 || location.protocol === "file:";
   var lastUserMsg = "";
+  var activeTyping = 0;
+  var lastDelayedAt = 0;
+
+  function getTypingDelay() {
+    return 3000 + Math.floor(Math.random() * 1001);
+  }
+
+  function delayMs(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function ensureTypingStyle() {
+    if (document.getElementById("anik-sney-typing-style")) return;
+    var st = document.createElement("style");
+    st.id = "anik-sney-typing-style";
+    st.textContent =
+      "@keyframes anikSneyDotBounce{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}" +
+      "#anik-sney-typing-bubble{display:inline-flex;align-items:center;gap:5px;width:fit-content;max-width:80%;margin:4px auto 4px 0;padding:10px 14px;border-radius:16px 16px 16px 4px;background:rgba(255,255,255,.08);border:1px solid rgba(0,242,254,.25);align-self:flex-start;box-sizing:border-box;}" +
+      ".anik-sney-dots{display:inline-flex;align-items:center;gap:5px;height:12px;}" +
+      ".anik-sney-dots>span{width:6px;height:6px;border-radius:999px;background:#00f2fe;display:inline-block;animation:anikSneyDotBounce 1.2s infinite ease-in-out;}" +
+      ".anik-sney-dots>span:nth-child(2){animation-delay:.18s;}" +
+      ".anik-sney-dots>span:nth-child(3){animation-delay:.36s;}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function getTypingMarkup() {
+    return '<span class="anik-sney-dots" aria-label="Sney is typing"><span></span><span></span><span></span></span>';
+  }
+
+  function findSneyPanel() {
+    var byId = document.querySelector("#sney-widget-panel, [id*='sney' i][id*='panel' i]");
+    if (byId) return byId;
+    var inp = document.querySelector("input[placeholder*='type message' i], textarea[placeholder*='type message' i]");
+    var cur = inp;
+    for (var i = 0; i < 6 && cur && cur !== document.body; i++) {
+      if (cur.tagName === "DIV" && getComputedStyle(cur).position === "fixed") return cur;
+      cur = cur.parentElement;
+    }
+    return inp && inp.parentElement ? inp.parentElement.parentElement : null;
+  }
+
+  function findChatList() {
+    var panel = findSneyPanel();
+    if (!panel) return null;
+    var explicit = panel.querySelector("#sney-messages, #sneyMsgs, #sney-chat-body, [id*='sney' i][id*='msg' i], [class*='sney' i][class*='msg' i]");
+    if (explicit && !explicit.querySelector("input, textarea")) return explicit;
+    var divs = panel.querySelectorAll("div");
+    var fallback = null;
+    var maxH = 0;
+    for (var i = 0; i < divs.length; i++) {
+      var d = divs[i];
+      if (d.querySelector("input, textarea")) continue;
+      var ov = getComputedStyle(d).overflowY;
+      if (ov === "auto" || ov === "scroll" || ov === "overlay") return d;
+      var h = d.getBoundingClientRect().height;
+      if (h > maxH && h >= 60) {
+        maxH = h;
+        fallback = d;
+      }
+    }
+    return fallback;
+  }
+
+  function hasOtherTyping(box) {
+    var kids = box.children;
+    for (var i = 0; i < kids.length; i++) {
+      var k = kids[i];
+      if (k.id === "anik-sney-typing-bubble" || (k.dataset && k.dataset.anikPending === "1")) continue;
+      var cls = (typeof k.className === "string" ? k.className : "").toLowerCase();
+      var txt = (k.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      if (/typing/.test(cls) || /^(?:sney\s+is\s+)?typing\.{0,3}$|^\.{3}$/.test(txt)) return true;
+    }
+    return false;
+  }
+
+  function showTypingBubble() {
+    ensureTypingStyle();
+    var box = findChatList();
+    if (!box) return;
+    var existing = document.getElementById("anik-sney-typing-bubble");
+    if (existing) {
+      if (existing.parentElement === box) {
+        box.appendChild(existing);
+        box.scrollTop = box.scrollHeight;
+      }
+      return;
+    }
+    if (hasOtherTyping(box)) return;
+    var bubble = document.createElement("div");
+    bubble.id = "anik-sney-typing-bubble";
+    bubble.setAttribute("data-anik-typing", "1");
+    bubble.innerHTML = getTypingMarkup();
+    box.appendChild(bubble);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function moveTypingToBottom() {
+    var bubble = document.getElementById("anik-sney-typing-bubble");
+    if (!bubble || !bubble.parentElement) return;
+    var box = bubble.parentElement;
+    if (box.lastElementChild !== bubble) {
+      box.appendChild(bubble);
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function removeTypingBubble() {
+    var bubble = document.getElementById("anik-sney-typing-bubble");
+    if (bubble) bubble.remove();
+  }
+
+  function startTyping() {
+    activeTyping++;
+    setTimeout(function () {
+      if (activeTyping > 0) showTypingBubble();
+    }, 10);
+    setTimeout(function () {
+      if (activeTyping > 0) moveTypingToBottom();
+    }, 120);
+  }
+
+  function finishTyping() {
+    lastDelayedAt = Date.now();
+    activeTyping = Math.max(0, activeTyping - 1);
+    if (activeTyping === 0) removeTypingBubble();
+  }
 
   function getSmartReply(raw) {
     var q = String(raw || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -121,15 +247,24 @@
       if (isChatPost) {
         var finalMsg = bodyMsg || lastUserMsg;
         if (finalMsg) lastUserMsg = finalMsg;
+        var waitTime = getTypingDelay();
+        startTyping();
         if (!isLocal || isHashOrSelf) {
-          return Promise.resolve(makeReplyResponse(finalMsg));
+          return delayMs(waitTime).then(function () {
+            finishTyping();
+            return makeReplyResponse(finalMsg);
+          });
         }
-        return origFetch.apply(self, args).then(function (res) {
+        var fetchDone = origFetch.apply(self, args).then(function (res) {
           var ct = (res.headers && res.headers.get("content-type")) || "";
           if (!res.ok || ct.indexOf("json") < 0) return makeReplyResponse(finalMsg);
           return res;
         }).catch(function () {
           return makeReplyResponse(finalMsg);
+        });
+        return Promise.all([fetchDone, delayMs(waitTime)]).then(function (arr) {
+          finishTyping();
+          return arr[0];
         });
       }
 
@@ -139,13 +274,16 @@
 
   var offlineRe = /^\s*sney(?:\s+is)?\s+offline[.!]?\s*$/i;
   var obsBusy = false;
+
   function findNearbyUserMsg(node) {
     var cur = node;
     for (var d = 0; d < 4 && cur; d++) {
       var prev = cur.previousElementSibling;
       while (prev) {
-        var pt = (prev.textContent || "").replace(/\s+/g, " ").trim();
-        if (pt && !offlineRe.test(pt) && pt.length < 240) return pt;
+        if (prev.id !== "anik-sney-typing-bubble" && !(prev.dataset && prev.dataset.anikTyping)) {
+          var pt = (prev.textContent || "").replace(/\s+/g, " ").trim();
+          if (pt && !offlineRe.test(pt) && pt.length < 240) return pt;
+        }
         prev = prev.previousElementSibling;
       }
       cur = cur.parentElement;
@@ -161,8 +299,26 @@
       for (var i = 0; i < els.length; i++) {
         var el = els[i];
         if (el.children.length > 0) continue;
+        if (el.dataset && el.dataset.anikPending === "1") continue;
         if (offlineRe.test(el.textContent || "")) {
-          el.textContent = getSmartReply(findNearbyUserMsg(el));
+          var replyText = getSmartReply(findNearbyUserMsg(el));
+          if (Date.now() - lastDelayedAt < 2500) {
+            el.textContent = replyText;
+          } else {
+            ensureTypingStyle();
+            el.dataset.anikPending = "1";
+            el.innerHTML = getTypingMarkup();
+            var sc = el.parentElement;
+            if (sc) sc.scrollTop = sc.scrollHeight;
+            (function (target, txt, scroller) {
+              setTimeout(function () {
+                if (!target.isConnected) return;
+                target.textContent = txt;
+                delete target.dataset.anikPending;
+                if (scroller && scroller.isConnected) scroller.scrollTop = scroller.scrollHeight;
+              }, getTypingDelay());
+            })(el, replyText, sc);
+          }
         }
       }
     } finally {
@@ -174,12 +330,12 @@
     var mo = new MutationObserver(fixOfflineNodes);
     mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   }
-  window.addEventListener("DOMContentLoaded", fixOfflineNodes);
-  window.addEventListener("load", fixOfflineNodes);
+  window.addEventListener("DOMContentLoaded", function () { ensureTypingStyle(); fixOfflineNodes(); });
+  window.addEventListener("load", function () { ensureTypingStyle(); fixOfflineNodes(); });
 })();
 </script>
 
-    <meta charset="UTF-8">
+<meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ANIK — Video Editor &amp; Motion Designer Portfolio</title>
 
