@@ -5,6 +5,25 @@
   if (window.__anikSneyFixInstalled) return;
   window.__anikSneyFixInstalled = true;
 
+  // এখানে চাইলে তোমার নিজের আসল তথ্য আপডেট করে নিতে পারো (খালি থাকলে Sney মনগড়া সংখ্যা বলবে না)
+  var BOSS_PROFILE = {
+    name: "Anik Arinda",
+    shortName: "Anik",
+    role: "Video Editor & Motion Designer",
+    specialty: "high-retention 9:16 Reels, Shorts, TikToks, and motion graphics",
+    specialtyBn: "হাই-রিটেনশন ৯:১৬ রিলস, শর্টস, টিকটক আর মোশন গ্রাফিক্স",
+    tools: "Adobe Premiere Pro and Adobe After Effects",
+    location: "West Bengal, India",
+    locationBn: "পশ্চিমবঙ্গ, ভারত",
+    experience: "",   // যেমন: "3 years" — খালি থাকলে আন্দাজে কোনো বছর বলবে না
+    experienceBn: "", // যেমন: "৩ বছর"
+    age: "",          // যেমন: "22" — খালি থাকলে বয়স শেয়ার করবে না
+    ageBn: "",        // যেমন: "২২"
+    replyTime: "within 12 hours",
+    replyTimeBn: "১২ ঘণ্টার মধ্যে",
+    packages: "Starter Pack, Pro Pack, and Monthly Retainer"
+  };
+
   var isLocal = ["127.0.0.1", "localhost"].indexOf(location.hostname) >= 0 || location.protocol === "file:";
   var SILENT_TOKEN = "__ANIK_SILENT__";
   var lastUserMsg = "";
@@ -14,7 +33,26 @@
   var lastAckAt = 0;
   var greeted = false;
   var askedHowAreYou = false;
+  var lastTopic = "";
   var unmatchedCount = 0;
+  var lastVariant = {};
+
+  function pickVariant(key, list) {
+    if (!list || !list.length) return "";
+    if (list.length === 1) return list[0];
+    var prev = typeof lastVariant[key] === "number" ? lastVariant[key] : -1;
+    var idx = Math.floor(Math.random() * list.length);
+    if (idx === prev) {
+      idx = (idx + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+    }
+    lastVariant[key] = idx;
+    return list[idx];
+  }
+
+  function wantsBengali(raw, plain) {
+    if (/[\u0980-\u09FF]/.test(raw)) return true;
+    return /\b(tumi|tomar|apni|apnar|kothay|koto|bochor|bochorer|kemon|khobor|acho|achen|bhalo|valo|kore|koro|korche|thake|thako|kaj|kaaj|dorkar|lagbe|boyos|boyosh|dhonnobad|biji|byasto|bolte|bolun|chai|ami|oniker|boser|nam ki|tumi ke|apni ke|ke bolche|ki kore)\b/.test(plain);
+  }
 
   function getTypingDelay() {
     return 3000 + Math.floor(Math.random() * 1001);
@@ -135,7 +173,7 @@
   }
 
   function hasProjectIntent(q) {
-    return /\b(reel|reels|short|shorts|tiktok|youtube|video|videos|edit|editing|editor|motion|graphics|after effects|premiere|transition|transitions|caption|captions|subtitle|subtitles|color|grading|retention|vfx|sample|samples|portfolio|price|pricing|cost|rate|rates|budget|package|packages|pack|retainer|starter|pro pack|charge|quote|fee|how much|turnaround|delivery|deadline|urgent|rush|revision|revisions|hire|contact|book|booking|project|collaborate|email|inquiry|inquire|process|workflow|payment|raw clips|footage|work|service|services|anik)\b|দাম|টাকা|চার্জ|বাজেট|প্যাকেজ|এডিট|ভিডিও|সার্ভিস|হায়ার|যোগাযোগ|প্রজেক্ট|সময়|কবে|ডেলিভারি|অনিক/.test(q);
+    return /\b(boss|sney|assistant|owner|anik|experience|bochor|bochorer|boyos|boyosh|reel|reels|short|shorts|tiktok|youtube|video|videos|edit|editing|editor|motion|graphics|after effects|premiere|transition|transitions|caption|captions|subtitle|subtitles|color|grading|retention|vfx|sample|samples|portfolio|price|pricing|cost|rate|rates|budget|package|packages|pack|retainer|starter|pro pack|charge|quote|fee|how much|turnaround|delivery|deadline|urgent|rush|revision|revisions|hire|contact|book|booking|project|collaborate|email|inquiry|inquire|process|workflow|payment|raw clips|footage|work|service|services|software|tool|tools|location|instagram|insta)\b|বস|স্নি|অ্যাসিস্ট্যান্ট|অনিক|অভিজ্ঞতা|এক্সপেরিয়েন্স|এক্সপেরিয়েন্স|বয়স|বয়স|দাম|টাকা|চার্জ|বাজেট|প্যাকেজ|এডিট|ভিডিও|সার্ভিস|হায়ার|যোগাযোগ|প্রজেক্ট|সময়|সময|কবে|ডেলিভারি|সফটওয়্যার|সফটওয়্যার/.test(q);
   }
 
   function isGibberishOrOffTopic(q) {
@@ -159,7 +197,8 @@
 
   function getSmartReply(raw) {
     var q = String(raw || "").replace(/\s+/g, " ").trim().toLowerCase();
-    var plain = q.replace(/[?!.,'’]+/g, "").trim();
+    var plain = q.replace(/[?!.,]+/g, " ").replace(/’/g, "'").replace(/\s+/g, " ").trim();
+    var bn = wantsBengali(raw, plain);
 
     if (isGibberishOrOffTopic(q)) {
       unmatchedCount++;
@@ -167,116 +206,411 @@
     }
 
     // 1. Combined greeting + "how are you"
-    if (/\b(hi|hii+|hello|hey|yo|namaste|nomoshkar)\b/.test(plain) && /(how are you|how r u|how is it going|hows it going|how you doing|how do you do|whats up|what s up|wassup|কেমন আছো|কেমন আছেন)/.test(plain)) {
+    if (/\b(hi|hii+|hello|hey|yo|namaste|nomoshkar)\b/.test(plain) && /(how are you|how r u|how is it going|how's it going|hows it going|how you doing|how do you do|what's up|whats up|wassup|kemon acho|kemon achen|ki khobor)/.test(plain) || (/হাই|হ্যালো|নমস্কার/.test(plain) && /কেমন আছ|কেমন আছেন|কি খবর|কী খবর/.test(plain))) {
       greeted = true;
       askedHowAreYou = true;
+      lastTopic = "sney";
       unmatchedCount = 0;
-      return "I'm fine, thanks! How about you? I'm Sney, Anik's assistant — feel free to ask about his video editing services, packages, or starting a project.";
+      return bn
+        ? pickVariant("combo_bn", [
+            "আমি ভালো আছি, ধন্যবাদ! আপনি কেমন আছেন? আমি স্নি, বসের AI অ্যাসিস্ট্যান্ট—বলুন কী বলতে চান?",
+            "ভালো আছি! আপনার কী খবর? বস এখন একটু ব্যস্ত, তাই আমিই রিপ্লাই দিচ্ছি—কী সাহায্য করতে পারি?"
+          ])
+        : pickVariant("combo_en", [
+            "I'm fine, thanks! How about you? I'm Sney, my boss's AI assistant — he's busy right now, so tell me what you'd like to ask.",
+            "Doing well, thanks! How are you? I'm handling messages while my boss " + BOSS_PROFILE.shortName + " is busy — what can I help you with?"
+          ]);
     }
 
-    // 2. "How are you?"
-    if (/(how are you|how r u|how is it going|hows it going|how you doing|how do you do|whats up|what s up|wassup|all good|কেমন আছো|কেমন আছেন|কি খবর|কী খবর)/.test(plain)) {
-      askedHowAreYou = true;
-      unmatchedCount = 0;
-      return "I'm fine, thanks! How about you? Feel free to ask me anything about Anik's video editing, packages, or starting a project.";
-    }
-
-    // 3. Reply back after "How about you?"
-    if (askedHowAreYou && /^(i ?m |i am )?(fine|good|great|doing good|doing well|doing great|awesome|not bad|okay|ok|pretty good|well|alright|ভালো|ভাল|ঠিক আছি)(\s+(thanks|thank you|thx|too|bro|buddy|and you|u|ধন্যবাদ))*$/.test(plain)) {
+    // 2. Boss location (checked BEFORE boss_busy so "where is your boss from" matches here)
+    if (/(where is (your boss|the boss|boss|anik|he) from|where does (your boss|the boss|boss|anik|he) live|where is he based|(boss|anik|his)'?s? location|which country|which city|which state|location|kothay thake|bari kothay|boser bari)/.test(plain) || /কোথায়\s*থাকে|কোথায়\s*থাকে|বাড়ি\s*কোথা|বাড়ি\s*কোথা|ঠিকানা|কোন\s*দেশ|কোন\s*শহর/.test(plain)) {
       askedHowAreYou = false;
+      lastTopic = "boss";
       unmatchedCount = 0;
-      return "Glad to hear that! Are you looking to get Reels, Shorts, or motion graphics edited with Anik?";
+      return bn
+        ? pickVariant("boss_loc_bn", [
+            "আমার বস " + BOSS_PROFILE.locationBn + " থেকে কাজ করেন, আর অনলাইনে যেকোনো জায়গার ক্লায়েন্টের সাথেই কাজ করেন।",
+            "বস থাকেন " + BOSS_PROFILE.locationBn + "-এ। তবে রিমোটলি সব জায়গার প্রজেক্টই নেন।"
+          ])
+        : pickVariant("boss_loc_en", [
+            "My boss is based in " + BOSS_PROFILE.location + ", and he works remotely with clients anywhere.",
+            "He's from " + BOSS_PROFILE.location + " — happy to collaborate online regardless of where you are."
+          ]);
     }
 
-    // 4. Pricing / packages / quote
+    // 3. Boss age
+    if (/(how old is (your boss|the boss|boss|anik|he)|what'?s (your boss'?s?|boss'?s?|anik'?s?|his) age|\b(boss|anik) age\b|\bboyos\b|\bboyosh\b)/.test(plain) || /বয়স|বয়স/.test(plain)) {
+      askedHowAreYou = false;
+      lastTopic = "boss";
+      unmatchedCount = 0;
+      if (BOSS_PROFILE.age || BOSS_PROFILE.ageBn) {
+        var ageEn = BOSS_PROFILE.age || BOSS_PROFILE.ageBn;
+        var ageBn = BOSS_PROFILE.ageBn || BOSS_PROFILE.age;
+        return bn
+          ? pickVariant("boss_age_bn", [
+              "আমার বসের বয়স " + ageBn + " বছর।",
+              "বস " + ageBn + " বছরের।"
+            ])
+          : pickVariant("boss_age_en", [
+              "My boss " + BOSS_PROFILE.shortName + " is " + ageEn + " years old.",
+              "He's " + ageEn + "."
+            ]);
+      }
+      return bn
+        ? pickVariant("boss_age_na_bn", [
+            "বসের ব্যক্তিগত বয়স আমি শেয়ার করি না—তবে ওনার কাজ, এক্সপেরিয়েন্স বা এডিটিং সম্পর্কে জানতে চাইলে নির্দ্বিধায় জিজ্ঞেস করুন।",
+            "পার্সোনাল ডিটেইলসটা আমি রাখছি না, কিন্তু বসের এডিটিং সার্ভিস বা কাজের বিষয়ে যেকোনো প্রশ্ন করতে পারেন।"
+          ])
+        : pickVariant("boss_age_na_en", [
+            "I keep my boss's personal age private — happy to share anything about his editing work or services though!",
+            "I skip personal details like age, but ask me anything about " + BOSS_PROFILE.shortName + "'s editing work or projects."
+          ]);
+    }
+
+    // 4. Boss name (checked BEFORE who_sney)
+    if (/(boss'?s?\s+(full\s+)?name|name of (your|the) boss|owner'?s?\s+name|who owns this|who is (your|the) boss|who's (your|the) boss|what('?s| is) (his|your boss'?s?) name|\bboss name\b|boss er nam|boser nam|tomar boss er nam|\bboss ke\b|who made this|who built this)/.test(plain) || (lastTopic === "boss" && /^(what('?s| is) )?(his|the) (full )?name$|^(nam|name)$/.test(plain)) || /বসের\s*নাম|বস\s*কে|মালিকের\s*নাম/.test(plain)) {
+      askedHowAreYou = false;
+      lastTopic = "boss";
+      unmatchedCount = 0;
+      return bn
+        ? pickVariant("boss_name_bn", [
+            "আমার বসের নাম " + BOSS_PROFILE.name + " (" + BOSS_PROFILE.shortName + ")। ওনার সম্পর্কে আর কিছু জানতে চান?",
+            "আমার বস হলেন " + BOSS_PROFILE.name + "। সবাই ওনাকে " + BOSS_PROFILE.shortName + " নামেই ডাকে।",
+            "বসের নাম " + BOSS_PROFILE.shortName + " — পুরো নাম " + BOSS_PROFILE.name + "। বলুন, ওনাকে কী জানাতে হবে?"
+          ])
+        : pickVariant("boss_name_en", [
+            "My boss's name is " + BOSS_PROFILE.name + " — most people just call him " + BOSS_PROFILE.shortName + ".",
+            "His name is " + BOSS_PROFILE.name + ". Anything specific you'd like to know about him?",
+            "You're on " + BOSS_PROFILE.shortName + "'s portfolio — his full name is " + BOSS_PROFILE.name + "."
+          ]);
+    }
+
+    // 5. Boss experience (checked BEFORE turnaround so "how long has he been editing" lands here)
+    if (/(experience|years? of experience|how many years|how long (has|have) (he|anik|your boss|the boss)|been editing|beginner|senior|junior|expert|koto bochor|koto din|koto experience|bochorer experience)/.test(plain) || /এক্সপেরিয়েন্স|এক্সপেরিয়েন্স|অভিজ্ঞতা|কত\s*বছর|কতদিন\s*ধরে|কত\s*দিন\s*ধরে/.test(plain)) {
+      askedHowAreYou = false;
+      lastTopic = "boss";
+      unmatchedCount = 0;
+      if (BOSS_PROFILE.experience || BOSS_PROFILE.experienceBn) {
+        var expEn = BOSS_PROFILE.experience || BOSS_PROFILE.experienceBn;
+        var expBn = BOSS_PROFILE.experienceBn || BOSS_PROFILE.experience;
+        return bn
+          ? pickVariant("boss_exp_bn", [
+              "আমার বসের প্রায় " + expBn + "-এর কাজের অভিজ্ঞতা আছে—বিশেষ করে " + BOSS_PROFILE.specialtyBn + " নিয়ে।",
+              "বস " + expBn + " ধরে ভিডিও এডিটিং ও মোশন ডিজাইনের কাজ করছেন।",
+              "ওনার " + expBn + "-এর অভিজ্ঞতা রয়েছে। কাজের কোয়ালিটি দেখতে চাইলে ওপরের Work সেকশনটা ঘুরে দেখতে পারেন।"
+            ])
+          : pickVariant("boss_exp_en", [
+              "My boss " + BOSS_PROFILE.shortName + " has " + expEn + " of experience in video editing and motion design.",
+              BOSS_PROFILE.shortName + " brings " + expEn + " of hands-on experience creating " + BOSS_PROFILE.specialty + ".",
+              "He's been working on edits and motion graphics for " + expEn + ". You can check out his work right above too."
+            ]);
+      }
+      return bn
+        ? pickVariant("boss_exp_na_bn", [
+            "বসের ঠিক কত বছরের অভিজ্ঞতা তার সংখ্যাটা আমার কাছে সেভ করা নেই, তাই আন্দাজে বলতে চাইছি না। তবে ওনার কাজের মান সরাসরি ওপরের Work সেকশনে দেখতে পারেন—আর চাইলে 'Start Your Project' ফর্মে জিজ্ঞেস করলে " + BOSS_PROFILE.replyTimeBn + " নিজেই বলে দেবেন।",
+            "সঠিক বছরের হিসাবটা আমার কাছে নেই, তবে ওনার স্টাইল আর এডিটিং কোয়ালিটি ওপরের Work সেকশনে দেখলেই বুঝতে পারবেন। বিস্তারিত জানতে নিচের 'Start Your Project' ফর্মে লিখলে বস নিজেই রিপ্লাই দেবেন।"
+          ])
+        : pickVariant("boss_exp_na_en", [
+            "I don't have his exact year count saved here, so I won't make up a number. You can check his actual editing style in the Work section above, or ask him directly via the 'Start Your Project' form — he replies " + BOSS_PROFILE.replyTime + ".",
+            "Rather than guessing a number, I'd suggest checking the Work section above to see " + BOSS_PROFILE.shortName + "'s edits firsthand. Drop a message in 'Start Your Project' if you want details on past projects."
+          ]);
+    }
+
+    // 6. Boss busy / availability / where is boss / talk to boss
+    if (/(where is (your boss|the boss|boss|anik)|where'?s (your boss|the boss|boss|anik)|is (your boss|the boss|boss|anik|he) (busy|free|available|online|here|there)|can i (talk|speak|chat) (to|with) (your boss|the boss|boss|anik|him)|want to (talk|speak) (to|with) (your boss|the boss|boss|anik|him)|let me talk to (your boss|the boss|boss|anik|him)|boss kothay|anik kothay|boss ki (busy|free|biji|byasto|ache|achen))/.test(plain) || /বস\s*কোথা|অনিক\s*কোথা|বস\s*(ব্যস্ত|বিজি|ফ্রি|আছে|আছেন)|বসের\s*সাথে\s*কথা|অনিকের\s*সাথে\s*কথা/.test(plain)) {
+      askedHowAreYou = false;
+      lastTopic = "boss";
+      unmatchedCount = 0;
+      return bn
+        ? pickVariant("boss_busy_bn", [
+            "বস এখন একটু ব্যস্ত আছেন, তাই ওনার হয়ে আমিই রিপ্লাই দিচ্ছি। কী জানাতে চান আমাকে বলতে পারেন, অথবা নিচের 'Start Your Project' ফর্মে লিখলে উনি " + BOSS_PROFILE.replyTimeBn + " নিজেই উত্তর দেবেন।",
+            "উনি এই মুহূর্তে কাজে ব্যস্ত। কোনো জরুরি কথা বা প্রজেক্টের বিষয় থাকলে এখানে বলুন অথবা নিচের 'Start Your Project' ফর্মে দিন—বস " + BOSS_PROFILE.replyTimeBn + " যোগাযোগ করবেন।",
+            "বস এখন অফলাইনে / ব্যস্ত আছেন। তাই আমি ওনার AI অ্যাসিস্ট্যান্ট হিসেবে কথা বলছি। বলুন, ওনাকে কী মেসেজ দিতে চান?"
+          ])
+        : pickVariant("boss_busy_en", [
+            "My boss is busy right now, so I'm replying for him. Let me know what you'd like to share, or send it via the 'Start Your Project' form below — he personally gets back " + BOSS_PROFILE.replyTime + ".",
+            BOSS_PROFILE.shortName + " is tied up with work at the moment. You can leave your message via the 'Start Your Project' form below and he'll reply directly " + BOSS_PROFILE.replyTime + ".",
+            "He's unavailable right now, so I'm holding down the chat for him. Tell me what you need or drop the details in 'Start Your Project'."
+          ]);
+    }
+
+    // 7. Boss software / tools
+    if (/(software|tools?|apps?|programs?|after effects|premiere|davinci|capcut|blender|photoshop|kon software|ki diye edit)/.test(plain) || /সফটওয়্যার|সফটওয়্যার|কোন\s*অ্যাপ|কি\s*দিয়ে\s*এডিট|কী\s*দিয়ে\s*এডিট/.test(plain)) {
+      askedHowAreYou = false;
+      lastTopic = "boss";
+      unmatchedCount = 0;
+      return bn
+        ? pickVariant("boss_tools_bn", [
+            "আমার বস মূলত " + BOSS_PROFILE.tools + " দিয়ে এডিটিং আর মোশন গ্রাফিক্সের কাজ করেন।",
+            "ওনার মেইন সফটওয়্যার হলো " + BOSS_PROFILE.tools + "।"
+          ])
+        : pickVariant("boss_tools_en", [
+            "My boss mainly edits with " + BOSS_PROFILE.tools + ".",
+            "His core toolkit is " + BOSS_PROFILE.tools + " for editing and motion graphics."
+          ]);
+    }
+
+    // 8. Boss role / what does boss do / about boss
+    if (/(what does (your boss|the boss|boss|anik|he) do|what'?s (your boss'?s?|the boss'?s?|boss'?s?|anik'?s?|his) (job|work|profession|role|specialty)|who is anik|about anik|tell me about (your boss|the boss|boss|anik|him)|boss ki kore|anik ki kore|boser kaj ki)/.test(plain) || /বস\s*কি\s*করে|বস\s*কী\s*করে|অনিক\s*কি\s*করে|অনিক\s*কী\s*করে|অনিক\s*কে|বস\s*সম্পর্কে|অনিক\s*সম্পর্কে|বসের\s*কাজ/.test(plain)) {
+      askedHowAreYou = false;
+      lastTopic = "boss";
+      unmatchedCount = 0;
+      return bn
+        ? pickVariant("boss_role_bn", [
+            "আমার বস " + BOSS_PROFILE.shortName + " একজন " + BOSS_PROFILE.role + "। উনি মূলত " + BOSS_PROFILE.specialtyBn + "-এর কাজ করেন।",
+            "বস ভিডিও এডিটিং আর মোশন ডিজাইনের কাজ করেন—বিশেষ করে " + BOSS_PROFILE.specialtyBn + " নিয়ে।"
+          ])
+        : pickVariant("boss_role_en", [
+            "My boss " + BOSS_PROFILE.shortName + " is a " + BOSS_PROFILE.role + ". He mainly focuses on " + BOSS_PROFILE.specialty + ".",
+            BOSS_PROFILE.shortName + " works as a " + BOSS_PROFILE.role + ", turning raw footage into clean, high-retention edits and motion graphics."
+          ]);
+    }
+
+    // 9. About Sney (assistant identity — varied, human-like, no info dumping!)
+    if (/(who are you|who r u|what are you|what'?s your name|what is your name|your name|tell me about yourself|introduce yourself|who is (this|speaking|replying|sney)|who am i talking to|are you (a bot|an? ai|ai|human|real|a person|anik|the boss)|is this anik|am i talking to anik|what do you do|why are you replying|tumi ke|apni ke|tumi ki (bot|ai|manush|anik|real|asol)|tomar nam ki|apnar nam ki|ke kotha bolche|ke bolche|sney ke|what is sney|about sney)/.test(plain) || /তুমি\s*কে|আপনি\s*কে|তুমি\s*কি\s*(বট|এআই|মানুষ|অনিক|আসল|নকল)|তোমার\s*নাম|আপনার\s*নাম|কে\s*কথা\s*বলছে|কে\s*বলছে|স্নি\s*কে|স্নির\s*পরিচয়|স্নির\s*পরিচয়/.test(plain)) {
+      askedHowAreYou = false;
+      lastTopic = "sney";
+      unmatchedCount = 0;
+      return bn
+        ? pickVariant("who_sney_bn", [
+            "আমি আমার বসের AI অ্যাসিস্ট্যান্ট, স্নি। আমার বস এখন একটু ব্যস্ত আছেন, তাই ওনার হয়ে আমিই আপনাকে রিপ্লাই দিচ্ছি—বলুন, কী বলতে চান?",
+            "হ্যাঁ, আমি বসের AI অ্যাসিস্ট্যান্ট। বস এই মুহূর্তে কাজে ব্যস্ত, বলুন কী বলতে হবে বা কীভাবে সাহায্য করতে পারি?",
+            "আমি স্নি, আমার বস " + BOSS_PROFILE.shortName + "-এর অ্যাসিস্ট্যান্ট। উনি এখন ব্যস্ত থাকায় মেসেজগুলো আমিই দেখছি। বলুন, কী জানতে চান?",
+            "আমি আমার বসের অ্যাসিস্ট্যান্ট। বস এখন একটু ব্যস্ত আছেন—আপনার কোনো প্রশ্ন থাকলে বা কিছু জানানোর থাকলে বলতে পারেন।",
+            "না, আমি " + BOSS_PROFILE.shortName + " নই—আমি ওনার AI অ্যাসিস্ট্যান্ট, স্নি। বলুন কী বলতে চান, আমি সাহায্য করছি।"
+          ])
+        : pickVariant("who_sney_en", [
+            "I'm Sney, my boss's AI assistant. He's busy right now, so I'm replying on his behalf — what would you like to say?",
+            "Hey, yes — I'm my boss's AI assistant. Tell me what you need or what you'd like me to pass along!",
+            "I'm my boss " + BOSS_PROFILE.shortName + "'s AI assistant. He's tied up with work at the moment, so I'm here to help you out. What can I tell you?",
+            "I'm Sney, an AI assistant working for " + BOSS_PROFILE.shortName + ". Since he's busy right now, I'm answering messages for him — what's on your mind?",
+            "Nope, I'm not " + BOSS_PROFILE.shortName + " directly — I'm his AI assistant, Sney. Let me know what you'd like to ask or leave a note for him."
+          ]);
+    }
+
+    // 10. Instagram / social / phone inquiry (never suggest old handles)
+    if (/(instagram|insta|\big\b|\bdm\b|social media|whatsapp|phone number|mobile number|call number|contact number)/.test(plain) || /ইনস্টাগ্রাম|ইনস্টা|হোয়াটসঅ্যাপ|হোয়াটসঅ্যাপ|ফোন\s*নাম্বার|মোবাইল\s*নাম্বার/.test(plain)) {
+      askedHowAreYou = false;
+      lastTopic = "contact";
+      unmatchedCount = 0;
+      return bn
+        ? pickVariant("social_bn", [
+            "বসের সাথে সরাসরি যোগাযোগ করতে এই পেজের নিচে থাকা 'Start Your Project' ফর্মটা পূরণ করুন—উনি " + BOSS_PROFILE.replyTimeBn + " নিজেই রিপ্লাই দেবেন।",
+            "সরাসরি কথা বলার সবচেয়ে ভালো উপায় হলো নিচের 'Start Your Project' ফর্ম। ওখানে মেসেজ দিলে বস " + BOSS_PROFILE.replyTimeBn + " যোগাযোগ করবেন।"
+          ])
+        : pickVariant("social_en", [
+            "The best way to reach " + BOSS_PROFILE.shortName + " directly is through the 'Start Your Project' form right below on this page — he replies personally " + BOSS_PROFILE.replyTime + ".",
+            "For direct messages to " + BOSS_PROFILE.shortName + ", just use the 'Start Your Project' form on this page and he'll get back to you " + BOSS_PROFILE.replyTime + "."
+          ]);
+    }
+
+    // 11. Pricing / packages / quote
     if (/price|pricing|cost|rate|budget|package|pack|retainer|starter|pro pack|charge|quote|fee|how much|দাম|টাকা|চার্জ|বাজেট|প্যাকেজ/.test(q)) {
       askedHowAreYou = false;
+      lastTopic = "pricing";
       unmatchedCount = 0;
-      return "Anik offers Starter Pack, Pro Pack, and Monthly Retainer options tailored to your content. Share your clip count and style in the 'Start Your Project' form below, and Anik will send a custom quote within 12 hours.";
+      return bn
+        ? pickVariant("price_bn", [
+            "বসের কাছে " + BOSS_PROFILE.packages + "—এই তিন ধরনের অপশন আছে। আপনার ভিডিওর ধরন ও সংখ্যা নিচের 'Start Your Project' ফর্মে লিখে দিলে উনি " + BOSS_PROFILE.replyTimeBn + " সঠিক কোট দিয়ে দেবেন।",
+            "কাজের পরিমাণ অনুযায়ী রেট ঠিক হয়। আপনার রিকোয়ারমেন্ট নিচের 'Start Your Project' ফর্মে পাঠিয়ে দিলে বস " + BOSS_PROFILE.replyTimeBn + " প্রাইসিং জানিয়ে দেবেন।"
+          ])
+        : pickVariant("price_en", [
+            BOSS_PROFILE.shortName + " offers " + BOSS_PROFILE.packages + " options depending on your content needs. Share your details in the 'Start Your Project' form below for a custom quote " + BOSS_PROFILE.replyTime + ".",
+            "Pricing depends on the edit style and clip volume. Fill out the 'Start Your Project' form below and " + BOSS_PROFILE.shortName + " will send you an exact quote " + BOSS_PROFILE.replyTime + "."
+          ]);
     }
 
-    // 5. Turnaround / delivery / deadline / revisions
+    // 12. Turnaround / delivery / deadline / revisions
     if (/turnaround|delivery|deadline|how long|how fast|urgent|rush|revision|revisions|days?|hours?|সময়|কবে|ডেলিভারি/.test(q)) {
       askedHowAreYou = false;
+      lastTopic = "turnaround";
       unmatchedCount = 0;
-      return "Delivery timing depends on video length and motion graphics complexity. Submit your deadline and reference links in the 'Start Your Project' form below — Anik replies within 12 hours to confirm the exact timeline.";
+      return bn
+        ? pickVariant("time_bn", [
+            "ভিডিওর লেন্থ আর মোশন গ্রাফিক্সের ওপর ডেলিভারির সময় নির্ভর করে। আপনার ডেডলাইন নিচের 'Start Your Project' ফর্মে লিখে দিলে বস " + BOSS_PROFILE.replyTimeBn + " কনফার্ম করবেন।",
+            "সঠিক টাইমলাইন জানতে নিচের 'Start Your Project' ফর্মে আপনার ডেডলাইন আর রেফারেন্স লিংক দিয়ে দিন—বস " + BOSS_PROFILE.replyTimeBn + " রিপ্লাই দেবেন।"
+          ])
+        : pickVariant("time_en", [
+            "Delivery timing depends on video length and motion graphics complexity. Add your deadline in the 'Start Your Project' form below and " + BOSS_PROFILE.shortName + " will confirm " + BOSS_PROFILE.replyTime + ".",
+            "Submit your timeline and reference links in 'Start Your Project' below — " + BOSS_PROFILE.shortName + " replies " + BOSS_PROFILE.replyTime + " with the exact schedule."
+          ]);
     }
 
-    // 6. Hire / contact / start project
+    // 13. Hire / contact / start project
     if (/hire|contact|book|booking|start a project|new project|work with|collaborate|email|reach|call|form|inquiry|inquire|হায়ার|যোগাযোগ|প্রজেক্ট/.test(q)) {
       askedHowAreYou = false;
+      lastTopic = "contact";
       unmatchedCount = 0;
-      return "To start a project with Anik, simply fill out the 'Start Your Project' form below on this page with your project details and reference links. Anik replies personally within 12 hours.";
+      return bn
+        ? pickVariant("hire_bn", [
+            "কাজ শুরু করতে এই পেজের নিচে 'Start Your Project' ফর্মটা পূরণ করুন। আপনার প্রজেক্টের ডিটেইলস দিলে বস " + BOSS_PROFILE.replyTimeBn + " নিজেই রিপ্লাই দেবেন।",
+            "একদম সহজ—নিচের 'Start Your Project' ফর্মে প্রজেক্টের ধরন আর রেফারেন্স লিংক পাঠিয়ে দিন, " + BOSS_PROFILE.shortName + " " + BOSS_PROFILE.replyTimeBn + " যোগাযোগ করবেন।"
+          ])
+        : pickVariant("hire_en", [
+            "To start a project with " + BOSS_PROFILE.shortName + ", fill out the 'Start Your Project' form below with your project details and reference links. He replies personally " + BOSS_PROFILE.replyTime + ".",
+            "Just drop your project details in the 'Start Your Project' form on this page — " + BOSS_PROFILE.shortName + " will get back to you directly " + BOSS_PROFILE.replyTime + "."
+          ]);
     }
 
-    // 7. Process / workflow / payment
+    // 14. Process / workflow / payment
     if (/process|workflow|how does it work|how do you work|how do we start|steps|payment|pay|raw clips|footage|প্রসেস/.test(q)) {
       askedHowAreYou = false;
+      lastTopic = "process";
       unmatchedCount = 0;
-      return "Getting started is simple: share your project type, timeline, and reference links in the 'Start Your Project' form below. Anik reviews your inquiry within 12 hours, confirms scope and pricing, and then you can share your footage to begin.";
+      return bn
+        ? pickVariant("proc_bn", [
+            "শুরু করাটা খুব সহজ—নিচের ফর্মে আপনার প্রজেক্টের ধরন, টাইমলাইন আর রেফারেন্স লিংক দিন। বস " + BOSS_PROFILE.replyTimeBn + " দেখে নিয়ে প্রাইসিং ও পরবর্তী ধাপ জানিয়ে দেবেন।",
+            "প্রথমে নিচের 'Start Your Project' ফর্মে রিকোয়ারমেন্ট পাঠান; তারপর " + BOSS_PROFILE.shortName + " নিজে রিভিউ করে ক্লিপ শেয়ার ও কাজের ধাপ বলে দেবেন।"
+          ])
+        : pickVariant("proc_en", [
+            "Getting started is simple: share your project type, timeline, and reference links in the 'Start Your Project' form below. " + BOSS_PROFILE.shortName + " reviews it " + BOSS_PROFILE.replyTime + ", confirms scope and pricing, and then you send over your footage.",
+            "First, submit your details in 'Start Your Project' below. Once " + BOSS_PROFILE.shortName + " confirms the timeline and rate, you share your raw clips and editing begins."
+          ]);
     }
 
-    // 8. Who is Anik / trust / background
-    if (/who is anik|about anik|tell me about anik|experience|background|why anik|trust|reliable|quality|অনিক কে|অনিক সম্পর্কে/.test(q)) {
+    // 15. Services / work / samples / portfolio
+    if (/reel|short|tiktok|youtube|video|edit|editing|editor|motion|graphics|transition|caption|subtitle|color|grading|retention|vfx|sample|portfolio|previous work|showcase|service|work|এডিট|ভিডিও|সার্ভিস|কাজ/.test(q)) {
+      askedHowAreYou = false;
+      lastTopic = "services";
+      unmatchedCount = 0;
+      return bn
+        ? pickVariant("svc_bn", [
+            "আমার বস " + BOSS_PROFILE.specialtyBn + "-এর ওপর কাজ করেন। ওনার কাজের নমুনা দেখতে চাইলে এই পেজের ওপরের Work সেকশনটা দেখুন।",
+            "রিলস, শর্টস, টিকটক আর মোশন গ্রাফিক্সই বসের মূল কাজ। স্যাম্পল দেখতে ওপরের Work সেকশনটা ঘুরে আসতে পারেন।"
+          ])
+        : pickVariant("svc_en", [
+            BOSS_PROFILE.shortName + " specializes in " + BOSS_PROFILE.specialty + ". Scroll up to the Work section to check out his style and edits.",
+            "You can browse his editing style in the Work section right above — mostly " + BOSS_PROFILE.specialty + "."
+          ]);
+    }
+
+    // 16. "How are you?"
+    if (/(how are you|how r u|how is it going|how's it going|hows it going|how you doing|how do you do|what's up|whats up|wassup|all good|kemon acho|kemon achen|ki khobor)/.test(plain) || /কেমন আছ|কেমন আছেন|কি খবর|কী খবর/.test(plain)) {
+      askedHowAreYou = true;
+      unmatchedCount = 0;
+      return bn
+        ? pickVariant("how_bn", [
+            "আমি ভালো আছি, ধন্যবাদ! আপনি কেমন আছেন? বলুন, কীভাবে সাহায্য করতে পারি?",
+            "একদম ভালো আছি! আপনার কী খবর? বসের হয়ে কী জানতে চান বলুন।"
+          ])
+        : pickVariant("how_en", [
+            "I'm fine, thanks! How about you? What can I help you with today?",
+            "Doing good, thank you! How are you doing? Feel free to ask me anything for my boss " + BOSS_PROFILE.shortName + "."
+          ]);
+    }
+
+    // 17. Reply back after "How about you?"
+    if (askedHowAreYou && /^(i'?m |im |i am )?(fine|good|great|doing good|doing well|doing great|awesome|not bad|okay|ok|pretty good|well|alright|bhalo|valo|bhalo achi|valo achi|ভালো|ভাল|ঠিক আছি)(\s+(thanks|thank you|thx|too|bro|buddy|and you|u|ধন্যবাদ))*$/.test(plain)) {
       askedHowAreYou = false;
       unmatchedCount = 0;
-      return "Anik is a Video Editor & Motion Designer focused on clean aesthetics, smooth transitions, and high-retention short-form edits. Every inquiry is handled directly by Anik, with personal replies within 12 hours via the 'Start Your Project' form.";
+      return bn
+        ? pickVariant("replyback_bn", [
+            "শুনে ভালো লাগল! বলুন, কোনো ভিডিও প্রজেক্ট নিয়ে কথা বলতে চান, নাকি বসের ব্যাপারে কিছু জানতে চান?",
+            "ভালো থাকুন! বলুন, আমার বস " + BOSS_PROFILE.shortName + "-কে কী জানাতে হবে?"
+          ])
+        : pickVariant("replyback_en", [
+            "Glad to hear that! Are you looking for video editing help, or did you have a question for " + BOSS_PROFILE.shortName + "?",
+            "Good to hear! Let me know what brings you here or what you'd like to pass on to " + BOSS_PROFILE.shortName + "."
+          ]);
     }
 
-    // 9. Services / editing / work / samples / software
-    if (/reel|short|tiktok|youtube|video|edit|editing|editor|motion|graphics|after effects|premiere|transition|caption|subtitle|color|grading|retention|vfx|sample|portfolio|previous work|showcase|service|work|এডিট|ভিডিও|সার্ভিস|কাজ/.test(q)) {
+    // 18. Simple greeting (including "hi boss" / "hello anik")
+    if (/^(hi|hii+|hello|hey|yo|good morning|good afternoon|good evening|namaste|nomoshkar|হাই|হ্যালো|নমস্কার)(\s+(sney|anik|boss|there|bro|sir|mam))?$/.test(plain)) {
       askedHowAreYou = false;
       unmatchedCount = 0;
-      return "Anik specializes in high-retention 9:16 Reels, Shorts, TikToks, and motion graphics using Adobe Premiere Pro and After Effects. Browse the Work section above to see his style, or tell me what kind of video you'd like edited.";
-    }
-
-    // 10. Who is Sney?
-    if (/(who are you|what are you|your name|are you a bot|are you human|are you ai|তুমি কে|তোমার নাম)/.test(plain)) {
-      unmatchedCount = 0;
-      return "I'm Sney, Anik's portfolio assistant. I'm here to share quick details about his editing services, packages, turnaround time, and how to get started.";
-    }
-
-    // 11. Simple greeting
-    if (/^(hi|hii+|hello|hey|yo|good morning|good afternoon|good evening|namaste|nomoshkar|হাই|হ্যালো|নমস্কার)(\s+(sney|anik|there|bro|sir|mam))?$/.test(plain)) {
-      askedHowAreYou = false;
-      unmatchedCount = 0;
+      var addressedBoss = /\b(anik|boss)\b/.test(plain);
+      if (addressedBoss) {
+        return bn
+          ? pickVariant("greet_boss_bn", [
+              "হ্যালো! আমি বসের AI অ্যাসিস্ট্যান্ট, স্নি। বস এখন একটু ব্যস্ত আছেন—বলুন, ওনাকে কী বলতে চান?",
+              "হাই! বস এখন কাজে ব্যস্ত থাকায় ওনার হয়ে আমিই রিপ্লাই দিচ্ছি। বলুন, কী সাহায্য করতে পারি?"
+            ])
+          : pickVariant("greet_boss_en", [
+              "Hey! I'm Sney, my boss " + BOSS_PROFILE.shortName + "'s AI assistant — he's busy right now, so I'm replying for him. How can I help?",
+              "Hi there! " + BOSS_PROFILE.shortName + " is tied up at the moment, so I'm answering his chat. What would you like me to note down?"
+            ]);
+      }
       if (!greeted) {
         greeted = true;
-        return "Hi! I'm Sney, Anik's assistant. How are you doing? Feel free to ask about Anik's video editing, packages, turnaround time, or starting a project.";
+        return bn
+          ? pickVariant("greet_bn", [
+              "হ্যালো! আমি স্নি, বসের AI অ্যাসিস্ট্যান্ট। কেমন আছেন? বলুন, কী জানতে চান?",
+              "হাই! বস এখন একটু ব্যস্ত, তাই আমিই রিপ্লাই দিচ্ছি। বলুন, কীভাবে সাহায্য করতে পারি?"
+            ])
+          : pickVariant("greet_en", [
+              "Hi! I'm Sney, my boss " + BOSS_PROFILE.shortName + "'s assistant. How are you doing? Let me know what I can help with.",
+              "Hey there! I'm Sney — handling messages while my boss is busy. What would you like to ask?"
+            ]);
       }
-      return "Hey again! Let me know what kind of video project you have in mind for Anik.";
+      return bn
+        ? pickVariant("regreet_bn", [
+            "হ্যাঁ বলুন, শুনছি—কী বলতে চান?",
+            "বলুন, আর কী সাহায্য করতে পারি?"
+          ])
+        : pickVariant("regreet_en", [
+            "Hey again! What can I help you with?",
+            "I'm right here — let me know what you need."
+          ]);
     }
 
-    // 12. Thanks
-    if (/^(thanks?|thank you|thx|tysm|appreciate it|ধন্যবাদ|থ্যাংকস)(\s+(so much|a lot|sney|anik|bro|mate))?$/.test(plain)) {
+    // 19. Thanks
+    if (/^(thanks?|thank you|thx|tysm|appreciate it|dhonnobad|ধন্যবাদ|থ্যাংকস)(\s+(so much|a lot|sney|anik|bro|mate))?$/.test(plain)) {
       unmatchedCount = 0;
-      return "You're welcome! Whenever you're ready, drop your project details in the 'Start Your Project' form below — Anik replies within 12 hours.";
+      return bn
+        ? pickVariant("thanks_bn", [
+            "স্বাগতম! আর কিছু জানার থাকলে বলুন, আর প্রজেক্ট শুরু করতে চাইলে নিচের 'Start Your Project' ফর্মটা পূরণ করে দিলেই হবে।",
+            "একদম ঠিক আছে! যখন দরকার হবে তখন নির্দ্বিধায় মেসেজ করবেন।"
+          ])
+        : pickVariant("thanks_en", [
+            "You're welcome! Let me know if you need anything else, or drop your project details in 'Start Your Project' whenever you're ready.",
+            "Anytime! Feel free to reach out again whenever you have a question for " + BOSS_PROFILE.shortName + "."
+          ]);
     }
 
-    // 13. Goodbye
-    if (/^(bye|goodbye|see you|see ya|take care|good night|gn|tata|tc|বিদায়|টাটা|আসি)(\s+(for now|later|sney|anik))?$/.test(plain)) {
+    // 20. Goodbye
+    if (/^(bye|goodbye|see you|see ya|take care|good night|gn|tata|tc|বিদায়|বিদায়|টাটা|আসি)(\s+(for now|later|sney|anik|bro))?$/.test(plain)) {
       unmatchedCount = 0;
-      return "Take care! Feel free to come back anytime when you're ready to work with Anik.";
+      return bn
+        ? pickVariant("bye_bn", [
+            "ভালো থাকবেন! পরে দরকার হলে আবার আসবেন।",
+            "টাটা! বসের সাথে কাজ করতে চাইলে যেকোনো সময় নক করবেন।"
+          ])
+        : pickVariant("bye_en", [
+            "Take care! Come back anytime when you're ready to work with " + BOSS_PROFILE.shortName + ".",
+            "Bye! Feel free to drop by whenever you have a project in mind."
+          ]);
     }
 
-    // 14. Brief positive acknowledgment (once per ~20s, otherwise silent)
+    // 21. Brief positive acknowledgment (max once per 20s)
     if (/^(ok|okay|cool|nice|awesome|got it|great|sounds good|alright|sure|yes|yeah|yep|fine|good|hmm|accha|আচ্ছা|ঠিক আছে)$/.test(plain)) {
       if (Date.now() - lastAckAt < 20000) return null;
       lastAckAt = Date.now();
       unmatchedCount = 0;
-      return "Great! If you'd like to discuss a video project or get a quote, share a few details here or use the 'Start Your Project' form below.";
+      return bn
+        ? pickVariant("ack_bn", [
+            "আচ্ছা! আর কিছু জানতে চান, নাকি প্রজেক্ট নিয়ে কথা বলতে চান?",
+            "ঠিক আছে! দরকার হলে নিচের 'Start Your Project' ফর্মে ডিটেইলস পাঠিয়ে দিতে পারেন।"
+          ])
+        : pickVariant("ack_en", [
+            "Sounds good! Let me know if you have another question, or feel free to use the 'Start Your Project' form below.",
+            "Got it! Anything else you'd like to ask about " + BOSS_PROFILE.shortName + " or his work?"
+          ]);
     }
 
-    // 15. Explicit help request about portfolio
-    if (/^(help|help me|what can you do|info|details|options|কি করতে পারো)$/.test(plain)) {
+    // 22. Explicit help request
+    if (/^(help|help me|what can you do|info|details|options|কি করতে পারো|কী করতে পারো)$/.test(plain)) {
       unmatchedCount = 0;
-      return "I can help with Anik's video editing services (Reels, Shorts, TikToks, motion graphics), Starter/Pro/Monthly packages, turnaround times, and starting a project. What would you like to know?";
+      return bn
+        ? "আমি আমার বস " + BOSS_PROFILE.shortName + "-এর এডিটিং কাজ, সফটওয়্যার, প্যাকেজ, ডেলিভারি সময় বা প্রজেক্ট শুরু করার বিষয়ে সাহায্য করতে পারি। বলুন, কী জানতে চান?"
+        : "I can answer quick questions about my boss " + BOSS_PROFILE.shortName + ", his editing work, tools, packages, timeline, or how to start a project. What would you like to know?";
     }
 
-    // 16. Ambiguous first inquiry gets one gentle nudge; anything off-topic or repeated stays silent
+    // 23. One gentle nudge on ambiguous first inquiry; everything else stays silent
     unmatchedCount++;
     if (unmatchedCount === 1 && q.length <= 80 && /\b(available|need|looking|question|assist|talk|chat|can you|want to)\b/.test(plain)) {
-      return "I'm here to help with Anik's video editing and motion design services. Ask me about his work, packages, or turnaround time — or submit the 'Start Your Project' form below.";
+      return bn
+        ? "আমি বসের AI অ্যাসিস্ট্যান্ট—ওনার কাজ, প্যাকেজ বা প্রজেক্ট শুরু করার বিষয়ে যেকোনো প্রশ্ন করতে পারেন, অথবা নিচের 'Start Your Project' ফর্মটা ব্যবহার করুন।"
+        : "I'm my boss's AI assistant — feel free to ask about his editing work, packages, or timeline, or submit the 'Start Your Project' form below.";
     }
 
     return null;
