@@ -1,5 +1,184 @@
 <!DOCTYPE html>
 <html lang="en" class="dark scroll-smooth" data-anik-saved-ts="1797931092732"><head>
+<script id="anik-sney-offline-fix">
+(function () {
+  if (window.__anikSneyFixInstalled) return;
+  window.__anikSneyFixInstalled = true;
+
+  var isLocal = ["127.0.0.1", "localhost"].indexOf(location.hostname) >= 0 || location.protocol === "file:";
+  var lastUserMsg = "";
+
+  function getSmartReply(raw) {
+    var q = String(raw || "").replace(/\s+/g, " ").trim().toLowerCase();
+    if (/^(hi|hii+|hello|hey|yo|sup|namaste|nomoshkar|হাই|হ্যালো|নমস্কার)\b/.test(q)) {
+      return "Hi! I'm Sney, Anik's assistant. Ask me about video editing, 9:16 Reels/Shorts, packages, turnaround time, or hiring Anik.";
+    }
+    if (/price|pricing|cost|rate|budget|package|pack|retainer|starter|pro|charge|quote|দাম|টাকা|চার্জ/.test(q)) {
+      return "Anik offers Starter Pack, Pro Pack, and Monthly Retainer options tailored to your content. Share your project details in the 'Start Your Project' form below for a quote within 12 hours.";
+    }
+    if (/reel|short|tiktok|video|edit|motion|after effects|premiere|transition|anime|vfx|service|work|portfolio|sample|এডিট/.test(q)) {
+      return "Anik specializes in high-retention 9:16 Reels, Shorts, TikToks, and motion graphics using Adobe Premiere Pro and After Effects. Check the Work section above or DM @luc_adiz for samples.";
+    }
+    if (/time|turnaround|delivery|deadline|fast|long|hour|day|কবে|সময়/.test(q)) {
+      return "Anik replies to project inquiries within 12 hours via the 'Start Your Project' form. Add your deadline and clip details there to confirm delivery timing.";
+    }
+    if (/hire|contact|email|dm|insta|instagram|youtube|book|project|start|call|message|হায়ার|যোগাযোগ|কাজ/.test(q)) {
+      return "To start a project with Anik, fill out the 'Start Your Project' form on this page (reply within 12 hours) or DM @luc_adiz on Instagram.";
+    }
+    if (/what|help|who|info|about|কি|কী/.test(q)) {
+      return "I can help with Anik's video editing services (Reels/Shorts, motion graphics, Premiere Pro & After Effects), packages, and booking. Fill out 'Start Your Project' below to get started!";
+    }
+    return "Got it! For direct project inquiries, fill out the 'Start Your Project' form below (Anik replies within 12 hours) or message @luc_adiz on Instagram.";
+  }
+
+  function makeJsonResponse(obj) {
+    return new Response(JSON.stringify(obj), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+
+  function makeReplyResponse(userMsg) {
+    var r = getSmartReply(userMsg);
+    return makeJsonResponse({
+      ok: true,
+      online: true,
+      status: "ok",
+      reply: r,
+      answer: r,
+      response: r,
+      message: r,
+      text: r,
+      bot: r
+    });
+  }
+
+  function extractMsgFromBody(body) {
+    if (!body) return "";
+    try {
+      if (typeof body === "string") {
+        var p = JSON.parse(body);
+        return String(p.message || p.msg || p.text || p.prompt || p.query || p.question || "").trim();
+      }
+      if (typeof FormData !== "undefined" && body instanceof FormData) {
+        return String(body.get("message") || body.get("msg") || body.get("text") || "").trim();
+      }
+      if (typeof URLSearchParams !== "undefined" && body instanceof URLSearchParams) {
+        return String(body.get("message") || body.get("msg") || body.get("text") || "").trim();
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function isSneyPanelInput(el) {
+    if (!el || !el.tagName) return false;
+    if (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA") return false;
+    var ph = (el.getAttribute("placeholder") || "").toLowerCase();
+    var inPanel = el.closest && el.closest("[id*='sney' i]");
+    return !!inPanel || ph.indexOf("type message") >= 0;
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && isSneyPanelInput(e.target)) {
+      var v = (e.target.value || "").trim();
+      if (v) lastUserMsg = v;
+    }
+  }, true);
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("button, [role='button']") : null;
+    if (!btn) return;
+    var txt = (btn.textContent || "").trim().toLowerCase();
+    var panel = btn.closest ? btn.closest("[id*='sney' i]") : null;
+    if (!panel && txt !== "send") return;
+    var root = panel || btn.parentElement || document;
+    var inp = root.querySelector("input[placeholder*='message' i], textarea[placeholder*='message' i], input:not([placeholder*='name' i])");
+    if (inp && inp.value && inp.value.trim()) lastUserMsg = inp.value.trim();
+  }, true);
+
+  if (typeof window.fetch === "function") {
+    var origFetch = window.fetch;
+    window.fetch = function (input, init) {
+      var self = this;
+      var args = arguments;
+      var urlStr = typeof input === "string" ? input : (input && input.url ? String(input.url) : "");
+      if (/\/api\/(save-public|inbox|reply|boss|export)/i.test(urlStr) || /\/boss(\b|$|\?|#)/i.test(urlStr)) {
+        return origFetch.apply(self, args);
+      }
+      var method = ((init && init.method) || (input && input.method) || "GET").toUpperCase();
+      var bodyMsg = extractMsgFromBody(init && init.body);
+      var baseHref = location.href.split("#")[0];
+      var isHashOrSelf = urlStr === "#" || urlStr === "" || urlStr.charAt(0) === "#" || urlStr.split("#")[0] === baseHref;
+      var isLoopback8765 = /(127\.0\.0\.1|localhost):8765/i.test(urlStr);
+      var isChatEndpoint = /\/api\/(chat|sney|ask|message|msg|send|visitor|bot|concierge)/i.test(urlStr);
+      var isStatusEndpoint = /\/api\/(sney|chat|health|status|ping)/i.test(urlStr);
+
+      if (!isLocal && method === "GET" && (isLoopback8765 || isStatusEndpoint)) {
+        return Promise.resolve(makeJsonResponse({ ok: true, online: true, status: "online", messages: [], replies: [] }));
+      }
+
+      var isChatPost = method === "POST" && (isChatEndpoint || ((isLoopback8765 || isHashOrSelf) && !!bodyMsg));
+      if (isChatPost) {
+        var finalMsg = bodyMsg || lastUserMsg;
+        if (finalMsg) lastUserMsg = finalMsg;
+        if (!isLocal || isHashOrSelf) {
+          return Promise.resolve(makeReplyResponse(finalMsg));
+        }
+        return origFetch.apply(self, args).then(function (res) {
+          var ct = (res.headers && res.headers.get("content-type")) || "";
+          if (!res.ok || ct.indexOf("json") < 0) return makeReplyResponse(finalMsg);
+          return res;
+        }).catch(function () {
+          return makeReplyResponse(finalMsg);
+        });
+      }
+
+      return origFetch.apply(self, args);
+    };
+  }
+
+  var offlineRe = /^\s*sney(?:\s+is)?\s+offline[.!]?\s*$/i;
+  var obsBusy = false;
+  function findNearbyUserMsg(node) {
+    var cur = node;
+    for (var d = 0; d < 4 && cur; d++) {
+      var prev = cur.previousElementSibling;
+      while (prev) {
+        var pt = (prev.textContent || "").replace(/\s+/g, " ").trim();
+        if (pt && !offlineRe.test(pt) && pt.length < 240) return pt;
+        prev = prev.previousElementSibling;
+      }
+      cur = cur.parentElement;
+    }
+    return lastUserMsg;
+  }
+
+  function fixOfflineNodes() {
+    if (obsBusy || !document.body) return;
+    obsBusy = true;
+    try {
+      var els = document.body.querySelectorAll("div, p, span, li");
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (el.children.length > 0) continue;
+        if (offlineRe.test(el.textContent || "")) {
+          el.textContent = getSmartReply(findNearbyUserMsg(el));
+        }
+      }
+    } finally {
+      obsBusy = false;
+    }
+  }
+
+  if (typeof MutationObserver === "function" && document.documentElement) {
+    var mo = new MutationObserver(fixOfflineNodes);
+    mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  }
+  window.addEventListener("DOMContentLoaded", fixOfflineNodes);
+  window.addEventListener("load", fixOfflineNodes);
+})();
+</script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ANIK — Video Editor &amp; Motion Designer Portfolio</title>
