@@ -1,0 +1,7 @@
+﻿*.py
+*.json
+*.jsonl
+*.bak
+*.log
+*.env*
+__pycache__/
